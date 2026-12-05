@@ -1,0 +1,61 @@
+
+name: Build Phenom Soccer APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip Phenom-Soccer-Offline-1.14.0.zip -d source
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install dependencies
+        working-directory: source/meu-jogo
+        run: npm install
+
+      - name: Create Android project
+        working-directory: source/meu-jogo
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: source/meu-jogo
+        run: npx cap sync android
+
+      - name: Apply offline settings
+        working-directory: source/meu-jogo
+        run: python apply-offline-android.py
+
+      - name: Build APK
+        working-directory: source/meu-jogo/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Phenom-Soccer-Offline-APK
+          path: source/meu-jogo/android/app/build/outputs/apk/debug/app-debug.apk
